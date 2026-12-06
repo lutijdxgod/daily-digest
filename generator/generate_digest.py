@@ -25,6 +25,7 @@ import datetime as dt
 import html as html_mod
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -61,6 +62,13 @@ MODEL_RELEASES_WINDOW_DAYS = 7
 MIN_FULLTEXT_CHARS = 400
 MAX_ARTICLE_FETCHES = 30  # страховка от «сумасшедшего» дня
 PAGE_TIMEOUT = 30
+
+# PubMed: полные тексты у издателей платны, но большинство обзоров/RCT
+# выкладывают бесплатную копию в Europe PMC. Если она есть — берём оттуда,
+# нет — остаётся абстракт из фида (с пометкой в карточке статьи).
+EPMC_SEARCH = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+EPMC_FULLTEXT = "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC/{pmcid}/fullTextXML"
+EPMC_TEXT_CAP = 120_000  # символов HTML: защитить выпуск от 100-страничных мегаобзоров
 
 HTTP_TIMEOUT = 30
 UA = "daily-digest/1.0 (CrossPoint X4 Pro plugin; +https://github.com/)"
@@ -218,22 +226,94 @@ def clean_article_html(raw: str) -> str:
 
 
 def entry_body(entry) -> str:
-    """Полный текст записи: content/summary из фида; если текста вышло меньше
-    MIN_FULLTEXT_CHARS — скачать страницу статьи и извлечь контент.
-    Неудача докачки не ломает сборку: остаётся краткая аннотация из фида."""
+    """Полный текст записи. PubMed-ссылкам — бесплатный полный текст из
+    Europe PMC (иначе абстракт из фида). Остальным: content/summary из фида;
+    если текста меньше MIN_FULLTEXT_CHARS — докачать страницу статьи.
+    Неудачи не ломают сборку: остаётся аннотация из фида."""
     content = entry.get("content")
     if content and getattr(content[0], "value", ""):
         raw = content[0].value
     else:
         raw = entry.get("summary", "")
     body = clean_article_html(raw)
+    link = entry.get("link", "")
 
-    plain = "".join(body.split())
-    if len(plain) >= MIN_FULLTEXT_CHARS or not entry.get("link"):
+    if "pubmed.ncbi.nlm.nih.gov/" in link:
+        full, note = fetch_epmc_fulltext(link)
+        if full:
+            return full
+        if note:
+            return body + f'<p class="meta">({esc(note)})</p>'
         return body
 
-    full = fetch_full_article(entry["link"])
+    plain = "".join(body.split())
+    if len(plain) >= MIN_FULLTEXT_CHARS or not link:
+        return body
+
+    full = fetch_full_article(link)
     return full if full else body
+
+
+# --- PubMed: бесплатный полный текст через Europe PMC ---------------------------
+
+
+def pmid_from_link(link: str) -> str:
+    m = re.search(r"pubmed\.ncbi\.nlm\.nih\.gov/(\d+)", link or "")
+    return m.group(1) if m else ""
+
+
+def epmc_xml_to_html(xml_text: str) -> str:
+    """JATS XML (fullTextXML Europe PMC) → простой HTML: заголовки секций и
+    абзацы. Таблицы/сноски выпадают обычным текстом — для e-ink это норма."""
+    soup = BeautifulSoup(xml_text, "xml")
+    body = soup.find("body")
+    if body is None:
+        return ""
+    parts = []
+    for el in body.find_all(["title", "p"]):
+        if el.name == "title":
+            text = el.get_text(" ", strip=True)
+            if text:
+                parts.append(f"<h2>{esc(text)}</h2>")
+        else:
+            text = el.get_text(" ", strip=True)
+            if text:
+                parts.append(f"<p>{esc(text)}</p>")
+    html = "".join(parts)
+    if len(html) > EPMC_TEXT_CAP:
+        html = html[:EPMC_TEXT_CAP] + "<p>(текст сокращён — продолжение по ссылке на источник)</p>"
+    return html
+
+
+def fetch_epmc_fulltext(pubmed_link: str) -> tuple[str, str | None]:
+    """(html, note). Ищет бесплатную копию статьи в Europe PMC: сначала
+    метаданные (PMCID, inEPMC), затем сам fullTextXML."""
+    pmid = pmid_from_link(pubmed_link)
+    if not pmid:
+        return "", None
+    try:
+        resp = requests.get(
+            EPMC_SEARCH,
+            params={"query": f"EXT_ID:{pmid}", "resultType": "core", "format": "json"},
+            timeout=PAGE_TIMEOUT, headers={"User-Agent": UA})
+        resp.raise_for_status()
+        results = resp.json().get("resultList", {}).get("result", [])
+        if not results:
+            return "", None
+        rec = results[0]
+        if rec.get("inEPMC") != "Y" or not rec.get("pmcid"):
+            return "", "бесплатный полный текст не найден — только абстракт"
+        resp = requests.get(
+            EPMC_FULLTEXT.format(pmcid=rec["pmcid"]),
+            timeout=PAGE_TIMEOUT, headers={"User-Agent": UA})
+        resp.raise_for_status()
+        html = epmc_xml_to_html(resp.text)
+        if len("".join(html.split())) < MIN_FULLTEXT_CHARS:
+            return "", "бесплатный полный текст не извлёкся — только абстракт"
+        return html, None
+    except Exception as exc:
+        log(f"WARN: Europe PMC недоступен ({exc.__class__.__name__}): {pubmed_link}")
+        return "", None
 
 
 # --- Докачка полных текстов со страниц статей -----------------------------------

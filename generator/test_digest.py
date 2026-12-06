@@ -43,6 +43,9 @@ def fake_feeds(monkeypatch):
 
     monkeypatch.setattr(gen, "fetch_feed", fake_fetch)
     monkeypatch.setattr(gen, "fetch_full_article", fake_article)
+    # PubMed: сеть к Europe PMC тоже гасим — остаётся абстракт из фида
+    monkeypatch.setattr(gen, "fetch_epmc_fulltext",
+                        lambda link: ("", "бесплатный полный текст не найден (тест)"))
     return fake_fetch
 
 
@@ -130,7 +133,94 @@ def test_entry_body_page_fetch_failure_falls_back(monkeypatch):
     assert "Model announcement body." in body  # осталась аннотация из фида
 
 
-# --- докачка и извлечение полных текстов ---------------------------------------
+# --- PubMed: полный текст из Europe PMC ----------------------------------------
+
+
+EPMC_XML = """<?xml version="1.0"?>
+<article><body>
+<title>Effects of resistance training</title>
+<p>Resistance training improves hypertrophy in adults.</p>
+<sec><title>Methods</title><p>We screened 4121 records.</p>
+<sec><title>Subgroup analysis</title><p>Older adults gained similar results.</p></sec></sec>
+</body></article>"""
+
+
+class FakeResp:
+    def __init__(self, payload, status=200):
+        self.status_code = status
+        self.text = payload
+        self._json = payload if isinstance(payload, dict) else None
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+    def json(self):
+        return self._json
+
+
+def test_epmc_xml_to_html():
+    html = gen.epmc_xml_to_html(EPMC_XML)
+    assert "<h2>Effects of resistance training</h2>" in html
+    assert "<h2>Methods</h2>" in html and "<h2>Subgroup analysis</h2>" in html
+    assert "screened 4121 records" in html
+    assert len("".join(html.split())) >= gen.MIN_FULLTEXT_CHARS - 400
+
+
+def test_pmid_from_link():
+    assert gen.pmid_from_link("https://pubmed.ncbi.nlm.nih.gov/39990001/") == "39990001"
+    assert gen.pmid_from_link("https://hf.co/blog/x") == ""
+
+
+def test_entry_body_pubmed_with_epmc_fulltext(monkeypatch):
+    def fake_epmc(link):
+        return "<p>" + "Full PMC text. " * 80 + "</p>", None
+
+    monkeypatch.setattr(gen, "fetch_epmc_fulltext", fake_epmc)
+    e = next(x for x in load_feed("pubmed.xml").entries)
+    e["link"] = "https://pubmed.ncbi.nlm.nih.gov/39990001/"
+    e["summary"] = "Short abstract."
+    body = gen.entry_body(e)
+    assert "Full PMC text." in body and "Short abstract." not in body
+
+
+def test_entry_body_pubmed_paywalled_keeps_abstract_with_note(monkeypatch):
+    monkeypatch.setattr(gen, "fetch_epmc_fulltext",
+                        lambda link: ("", "бесплатный полный текст не найден — только абстракт"))
+    e = load_feed("pubmed.xml").entries[0]
+    e["link"] = "https://pubmed.ncbi.nlm.nih.gov/39980002/"
+    body = gen.entry_body(e)
+    assert "Newest - must be picked." in body
+    assert "только абстракт" in body
+
+
+def test_fetch_epmc_fulltext_flow(monkeypatch):
+    calls = []
+    long_xml = EPMC_XML.replace(
+        "</body>", "<p>Additional methods detail and results discussion. </p>" * 60 + "</body>")
+
+    def fake_get(url, **kw):
+        calls.append(url)
+        if "search" in url:
+            return FakeResp({"resultList": {"result": [
+                {"inEPMC": "Y", "pmcid": "PMC1234567"}]}})
+        return FakeResp(long_xml)
+
+    monkeypatch.setattr(gen.requests, "get", fake_get)
+    html, note = gen.fetch_epmc_fulltext("https://pubmed.ncbi.nlm.nih.gov/39990001/")
+    assert note is None and "screened 4121 records" in html
+    assert any("PMC1234567/fullTextXML" in u for u in calls)
+
+    # без бесплатной копии — заметка, без падения
+    def fake_get_closed(url, **kw):
+        if "search" in url:
+            return FakeResp({"resultList": {"result": [
+                {"inEPMC": "N", "pmcid": None}]}})
+        return FakeResp("", 404)
+
+    monkeypatch.setattr(gen.requests, "get", fake_get_closed)
+    html, note = gen.fetch_epmc_fulltext("https://pubmed.ncbi.nlm.nih.gov/39990001/")
+    assert html == "" and "только абстракт" in note
 
 
 HF_PAGE = """<html><body>

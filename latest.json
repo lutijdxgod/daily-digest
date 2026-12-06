@@ -1,0 +1,26 @@
+{
+ "date": "2026-12-06",
+ "covers": "2026-12-05",
+ "file": "digest-2026-12-06.epub",
+ "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-06.epub",
+ "size": 17304,
+ "articles": 5,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 1
+  },
+  {
+   "id": "models",
+   "title": "Model Releases (last 7 days)",
+   "count": 3
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "built_at": "2026-12-06T22:08:51+00:00"
+}

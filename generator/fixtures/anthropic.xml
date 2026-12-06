@@ -9,7 +9,7 @@
       <link>https://www.anthropic.com/engineering/writing-tools-with-agents</link>
       <pubDate>Sun, 06 Dec 2026 14:20:00 +0000</pubDate>
       <description>Clean summary of the article.</description>
-      <content:encoded><![CDATA[<p>Full text with <a href="https://example.com/x">a link</a> and an image.</p><img src="https://example.com/pic.png" alt="pic"/><script>alert(1)</script><p>Second paragraph.</p>]]></content:encoded>
+      <content:encoded><![CDATA[<p>Full text with <a href="https://example.com/x">a link</a> and an image. <img src="https://example.com/pic.png" alt="pic"/><script>alert(1)</script></p><p>Second paragraph with enough characters to pass the full-text threshold so the generator keeps feed content without re-fetching the page: agents benefit from structured tool use, and careful prompt engineering improves reliability across long sessions and complex multi-step tasks with many intermediate artifacts.</p><p>Third paragraph: evaluation harnesses, retrieval quality and context window management all matter together, so engineering posts walk through concrete benchmarks and reproducible measurements rather than vague claims.</p>]]></content:encoded>
     </item>
     <item>
       <title>Effective context engineering for AI agents</title>

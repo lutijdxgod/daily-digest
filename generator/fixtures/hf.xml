@@ -1,34 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Hugging Face Blog</title>
-  <link href="https://huggingface.co/blog"/>
-  <updated>2026-12-06T12:00:00Z</updated>
-  <entry>
-    <title>SmolVLM available on the Hub</title>
-    <link href="https://huggingface.co/blog/smolvlm"/>
-    <updated>2026-12-06T11:00:00Z</updated>
-    <summary>A tiny vision-language model is now available.</summary>
-    <content type="html">&lt;p&gt;Vision-language body.&lt;/p&gt;</content>
-  </entry>
-  <entry>
-    <title>Community spotlight: open datasets</title>
-    <link href="https://huggingface.co/blog/community-spotlight"/>
-    <updated>2026-12-06T08:00:00Z</updated>
-    <summary>No buzzwords in this one.</summary>
-    <content type="html">&lt;p&gt;Spotlight body.&lt;/p&gt;</content>
-  </entry>
-  <entry>
-    <title>Deep RL course launch</title>
-    <link href="https://huggingface.co/blog/deep-rl-course"/>
-    <updated>2026-12-03T10:00:00Z</updated>
-    <summary>We launch a new edition of the course.</summary>
-    <content type="html">&lt;p&gt;Course body.&lt;/p&gt;</content>
-  </entry>
-  <entry>
-    <title>Gradio 3 released</title>
-    <link href="https://huggingface.co/blog/gradio-3"/>
-    <updated>2026-12-02T09:00:00Z</updated>
-    <summary>A major release of Gradio.</summary>
-    <content type="html">&lt;p&gt;Gradio body.&lt;/p&gt;</content>
-  </entry>
-</feed>
+<!-- Реальный фид HF Blog — RSS 2.0, БЕЗ description/content: полные тексты
+     докачиваются со страниц статей (см. fetch_full_article). -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Hugging Face - Blog</title>
+    <link>https://huggingface.co/blog</link>
+    <description>The Hugging Face blog</description>
+    <language>en-US</language>
+    <item>
+      <title>SmolVLM available on the Hub</title>
+      <pubDate>Sun, 06 Dec 2026 11:00:06 GMT</pubDate>
+      <link>https://huggingface.co/blog/smolvlm</link>
+      <guid isPermaLink="true">https://huggingface.co/blog/smolvlm</guid>
+    </item>
+    <item>
+      <title>Community spotlight: open datasets</title>
+      <pubDate>Sun, 06 Dec 2026 08:00:00 GMT</pubDate>
+      <link>https://huggingface.co/blog/community-spotlight</link>
+      <guid isPermaLink="true">https://huggingface.co/blog/community-spotlight</guid>
+    </item>
+    <item>
+      <title>Deep RL course launch</title>
+      <pubDate>Thu, 03 Dec 2026 10:00:00 GMT</pubDate>
+      <link>https://huggingface.co/blog/deep-rl-course</link>
+      <guid isPermaLink="true">https://huggingface.co/blog/deep-rl-course</guid>
+    </item>
+    <item>
+      <title>Gradio 3 released</title>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 GMT</pubDate>
+      <link>https://huggingface.co/blog/gradio-3</link>
+      <guid isPermaLink="true">https://huggingface.co/blog/gradio-3</guid>
+    </item>
+  </channel>
+</rss>

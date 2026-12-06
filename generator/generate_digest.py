@@ -55,6 +55,13 @@ MODEL_KEYWORDS = ("model", "release", "announce", "launch", "preview", "availabl
 MODEL_RELEASES_LIMIT = 3
 MODEL_RELEASES_WINDOW_DAYS = 7
 
+# Многие фиды (HF Blog вообще без description, OpenAI — с короткой аннотацией)
+# не несут полного текста. Если из фида вышло меньше MIN_FULLTEXT_CHARS
+# символов — Action докачивает страницу статьи и извлекает контент.
+MIN_FULLTEXT_CHARS = 400
+MAX_ARTICLE_FETCHES = 30  # страховка от «сумасшедшего» дня
+PAGE_TIMEOUT = 30
+
 HTTP_TIMEOUT = 30
 UA = "daily-digest/1.0 (CrossPoint X4 Pro plugin; +https://github.com/)"
 
@@ -211,13 +218,91 @@ def clean_article_html(raw: str) -> str:
 
 
 def entry_body(entry) -> str:
-    """Полный текст записи: content, иначе summary."""
+    """Полный текст записи: content/summary из фида; если текста вышло меньше
+    MIN_FULLTEXT_CHARS — скачать страницу статьи и извлечь контент.
+    Неудача докачки не ломает сборку: остаётся краткая аннотация из фида."""
     content = entry.get("content")
     if content and getattr(content[0], "value", ""):
         raw = content[0].value
     else:
         raw = entry.get("summary", "")
-    return clean_article_html(raw)
+    body = clean_article_html(raw)
+
+    plain = "".join(body.split())
+    if len(plain) >= MIN_FULLTEXT_CHARS or not entry.get("link"):
+        return body
+
+    full = fetch_full_article(entry["link"])
+    return full if full else body
+
+
+# --- Докачка полных текстов со страниц статей -----------------------------------
+
+_article_cache: dict[str, str] = {}
+_fetch_count = 0
+
+PAGE_STRIP = {
+    "script", "style", "noscript", "svg", "iframe", "form", "nav", "aside",
+    "footer", "header", "button", "img", "picture", "video", "audio",
+}
+
+
+def extract_article_html(page_html: str) -> str:
+    """Извлечь текст статьи из HTML страницы (без ИИ, только DOM-правила):
+    div.blog-content (Hugging Face) → <article> → <main> → div.prose;
+    карточки-ссылки «похожих статей» (блочные <a> с заголовком/картинкой)
+    выкидываются, обычные ссылки разворачиваются в текст."""
+    soup = BeautifulSoup(page_html, "html.parser")
+    node = None
+    for selector in ("div.blog-content", "article", "main", "[class*=prose]"):
+        try:
+            node = soup.select_one(selector)
+        except Exception:
+            node = None
+        if node is not None:
+            break
+    if node is None:
+        node = soup.body or soup
+
+    for tag in node.find_all(list(PAGE_STRIP)):
+        tag.decompose()
+    for tag in node.find_all(string=lambda s: isinstance(s, Comment)):
+        tag.extract()
+    # Блочные карточки-ссылки (похожие статьи, меню) — мусор; текстовые
+    # ссылки внутри абзацев оставляем (разворачиваем в текст).
+    for a in node.find_all("a"):
+        if a.has_attr("aria-label") or a.find(["h1", "h2", "h3", "h4", "img", "svg"]) is not None:
+            a.decompose()
+        else:
+            a.unwrap()
+    for tag in node.find_all(True):
+        if tag.name not in KEEP_TAGS:
+            tag.unwrap()
+    return str(node).strip()
+
+
+def fetch_full_article(url: str) -> str:
+    """Скачать страницу статьи и вернуть очищенный HTML (или '' при неудаче).
+    Результаты кэшируются: одна статья в двух секциях не качается дважды."""
+    global _fetch_count
+    if url in _article_cache:
+        return _article_cache[url]
+    if _fetch_count >= MAX_ARTICLE_FETCHES:
+        log(f"WARN: лимит докачек статей достигнут, пропускаю {url}")
+        return ""
+    _fetch_count += 1
+    try:
+        resp = requests.get(url, timeout=PAGE_TIMEOUT, headers={"User-Agent": UA})
+        resp.raise_for_status()
+        cleaned = extract_article_html(resp.text)
+    except Exception as exc:
+        log(f"WARN: не удалось докачать статью ({exc.__class__.__name__}): {url}")
+        cleaned = ""
+    if len("".join(cleaned.split())) < MIN_FULLTEXT_CHARS:
+        log(f"WARN: со страницы статьи извлечено слишком мало текста: {url}")
+        cleaned = ""
+    _article_cache[url] = cleaned
+    return cleaned
 
 
 # --- EPUB ---------------------------------------------------------------------

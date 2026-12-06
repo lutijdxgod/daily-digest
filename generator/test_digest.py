@@ -37,7 +37,12 @@ def fake_feeds(monkeypatch):
         name = URL_MAP.get(url)
         return load_feed(name) if name else None
 
+    # Фиды HF/OpenAI не несут полных текстов — докачку страниц заменяем стабом.
+    def fake_article(url):
+        return "<p>" + "Full article text for tests. " * 30 + "</p>"
+
     monkeypatch.setattr(gen, "fetch_feed", fake_fetch)
+    monkeypatch.setattr(gen, "fetch_full_article", fake_article)
     return fake_fetch
 
 
@@ -95,10 +100,101 @@ def test_clean_article_html_strips_media_and_unwraps_links():
     assert "custom-tag" not in out
 
 
-def test_entry_body_prefers_content_over_summary():
+def test_entry_body_prefers_content_over_summary(monkeypatch):
+    monkeypatch.setattr(gen, "fetch_full_article", lambda url: "<p>НЕ ДОЛЖНО ПОПАСТЬ</p>")
     entries = load_feed("anthropic.xml").entries
-    assert "Full text" in gen.entry_body(entries[0])
-    assert "Clean summary" not in gen.entry_body(entries[0])
+    body = gen.entry_body(entries[0])
+    assert "Full text" in body          # длинный content:encoded из фида
+    assert "Clean summary" not in body  # summary не подмешивается
+    assert "НЕ ДОЛЖНО ПОПАСТЬ" not in body  # страница не докачивается
+
+
+def test_entry_body_short_summary_triggers_page_fetch(monkeypatch):
+    calls = []
+
+    def fake_article(url):
+        calls.append(url)
+        return "<p>" + "Page body text. " * 60 + "</p>"
+
+    monkeypatch.setattr(gen, "fetch_full_article", fake_article)
+    entries = load_feed("hf.xml").entries  # HF: без description вообще
+    body = gen.entry_body(entries[0])
+    assert "Page body text." in body
+    assert calls == [entries[0]["link"]]
+
+
+def test_entry_body_page_fetch_failure_falls_back(monkeypatch):
+    monkeypatch.setattr(gen, "fetch_full_article", lambda url: "")
+    entries = load_feed("openai.xml").entries  # короткая аннотация
+    body = gen.entry_body(entries[0])
+    assert "Model announcement body." in body  # осталась аннотация из фида
+
+
+# --- докачка и извлечение полных текстов ---------------------------------------
+
+
+HF_PAGE = """<html><body>
+<nav><a href="/">Home</a><a href="/blog">Blog</a></nav>
+<div class="wrap"><div class="blog-content prose">
+<p>Vision-language models for the edge are here.</p>
+<p>""" + "Detailed benchmark discussion. " * 40 + """</p>
+<a href="https://hf.co/models">inline link text</a>
+</div></div>
+<footer><p>(c) HF</p></footer>
+</body></html>"""
+
+OPENAI_PAGE = """<html><body>
+<header><a href="/">OpenAI</a></header>
+<article>
+<p>""" + "Researchers found weaknesses in cryptography. " * 40 + """</p>
+<p>Read the <a href="https://nist.gov">NIST standards</a> for details.</p>
+<a aria-label="Related: Democratic governance of frontier AI" href="/x">
+  <h3>Democratic governance of frontier AI</h3></a>
+<a aria-label="Related: Sierra story" href="/y"><h3>Sierra completes work</h3></a>
+</article>
+</body></html>"""
+
+
+def test_extract_article_hf_page():
+    body = gen.extract_article_html(HF_PAGE)
+    assert "Vision-language models for the edge" in body
+    assert "Detailed benchmark discussion" in body
+    assert "inline link text" in body      # текстовая ссылка развёрнута в текст
+    assert "<a" not in body                # тегов ссылок не осталось
+    assert "HF</p>" not in body            # футер отрезан (нет div.blog-content)
+    assert len("".join(body.split())) >= gen.MIN_FULLTEXT_CHARS
+
+
+def test_extract_article_openai_page_drops_related_cards():
+    body = gen.extract_article_html(OPENAI_PAGE)
+    assert "weaknesses in cryptography" in body
+    assert "NIST standards" in body
+    assert "Democratic governance of frontier AI" not in body  # карточка выброшена
+    assert "Sierra completes work" not in body
+
+
+def test_fetch_full_article_caches(monkeypatch):
+    gen._article_cache.clear()
+
+    class FakeResp:
+        ok = True
+        text = HF_PAGE
+        def raise_for_status(self):
+            pass
+
+    got = []
+
+    def fake_get(url, **kwargs):
+        got.append(url)
+        return FakeResp()
+
+    monkeypatch.setattr(gen.requests, "get", fake_get)
+    first = gen.fetch_full_article("https://huggingface.co/blog/smolvlm")
+    second = gen.fetch_full_article("https://huggingface.co/blog/smolvlm")
+    assert "Vision-language models" in first
+    assert first == second          # из кэша
+    assert got and len(got) == 1    # качали один раз
+    gen._article_cache.clear()
 
 
 # --- секции и живучесть ----------------------------------------------------------
@@ -162,6 +258,10 @@ def test_build_epub_structure(tmp_path, fake_feeds):
         title_html = z.read("EPUB/title.xhtml").decode("utf-8")
         assert "Дайджест" in title_html and "7 декабря 2026" in title_html
         assert "6 декабря 2026" in title_html  # «материалы за предыдущий день»
+
+        # статьи HF (пустые в фиде) наполнились докачанным текстом
+        models1 = z.read("EPUB/models-1.xhtml").decode("utf-8")
+        assert "Full article text for tests." in models1
 
         xhtml_docs = [n for n in names if n.endswith(".xhtml")]
         assert len(xhtml_docs) >= 1 + 5 + 10  # титул + 5 секций + 10 статей

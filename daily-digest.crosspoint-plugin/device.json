@@ -1,0 +1,20 @@
+{
+  "title": "Daily Digest",
+  "description": "Ежедневный EPUB-дайджест: Anthropic, OpenAI, анонсы моделей, HF Blog, PubMed",
+  "browse": {
+    "format": "json",
+    "url": "https://lutijdxgod.github.io/daily-digest/catalog.json",
+    "items": "items",
+    "fields": {
+      "title": "title",
+      "author": "author",
+      "id": "id",
+      "url": "url"
+    }
+  },
+  "download": {
+    "url": "{url}",
+    "dest_dir": "/.crosspoint/plugins/daily-digest",
+    "filename": "digest-{id}.epub"
+  }
+}

@@ -1,0 +1,59 @@
+name: Daily Digest
+
+# Раз в сутки ночью (03:00 UTC) собираем EPUB-дайджест и публикуем его
+# на GitHub Pages (ветка gh-pages). Ручной запуск — для отладки.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      issue_date:
+        description: 'Дата выпуска YYYY-MM-DD (пусто = сегодня UTC)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write   # push в ветку gh-pages
+
+concurrency:
+  group: daily-digest
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: generator/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r generator/requirements.txt
+
+      - name: Generate EPUB
+        env:
+          PUBMED_RSS_URL: ${{ vars.PUBMED_RSS_URL }}
+        run: |
+          python generator/generate_digest.py --out out \
+            ${{ inputs.issue_date && format('--date {0}', inputs.issue_date) || '' }}
+
+      - name: Upload EPUB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ inputs.issue_date || 'daily' }}
+          path: out/*.epub
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish to GitHub Pages (gh-pages branch)
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish_pages.sh out

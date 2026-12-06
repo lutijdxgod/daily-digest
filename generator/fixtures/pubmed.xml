@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>PubMed: resistance training review search</title>
+    <link>https://pubmed.ncbi.nlm.nih.gov/</link>
+    <item>
+      <title>Effects of resistance training on hypertrophy: a systematic review</title>
+      <link>https://pubmed.ncbi.nlm.nih.gov/39990001/</link>
+      <pubDate>Sat, 05 Dec 2026 06:00:00 +0000</pubDate>
+      <description>Newest - must be picked.</description>
+    </item>
+    <item>
+      <title>Strength training in older adults: randomized controlled trial</title>
+      <link>https://pubmed.ncbi.nlm.nih.gov/39980002/</link>
+      <pubDate>Mon, 30 Nov 2026 06:00:00 +0000</pubDate>
+      <description>Older - must be skipped.</description>
+    </item>
+    <item>
+      <title>Periodization approaches: a review</title>
+      <link>https://pubmed.ncbi.nlm.nih.gov/39970003/</link>
+      <pubDate>Fri, 20 Nov 2026 06:00:00 +0000</pubDate>
+      <description>Oldest - must be skipped.</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,4 @@
+# В репозитории всегда LF: bash-скрипты и workflow обязаны выполняться на Linux-раннере.
+* text=auto eol=lf
+*.png binary
+*.epub binary

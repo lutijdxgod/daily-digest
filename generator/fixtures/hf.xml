@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Hugging Face Blog</title>
+  <link href="https://huggingface.co/blog"/>
+  <updated>2026-12-06T12:00:00Z</updated>
+  <entry>
+    <title>SmolVLM available on the Hub</title>
+    <link href="https://huggingface.co/blog/smolvlm"/>
+    <updated>2026-12-06T11:00:00Z</updated>
+    <summary>A tiny vision-language model is now available.</summary>
+    <content type="html">&lt;p&gt;Vision-language body.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Community spotlight: open datasets</title>
+    <link href="https://huggingface.co/blog/community-spotlight"/>
+    <updated>2026-12-06T08:00:00Z</updated>
+    <summary>No buzzwords in this one.</summary>
+    <content type="html">&lt;p&gt;Spotlight body.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Deep RL course launch</title>
+    <link href="https://huggingface.co/blog/deep-rl-course"/>
+    <updated>2026-12-03T10:00:00Z</updated>
+    <summary>We launch a new edition of the course.</summary>
+    <content type="html">&lt;p&gt;Course body.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Gradio 3 released</title>
+    <link href="https://huggingface.co/blog/gradio-3"/>
+    <updated>2026-12-02T09:00:00Z</updated>
+    <summary>A major release of Gradio.</summary>
+    <content type="html">&lt;p&gt;Gradio body.&lt;/p&gt;</content>
+  </entry>
+</feed>

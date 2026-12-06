@@ -19,7 +19,7 @@ strength science (PubMed). Пустой источник - секции
 2. Страница Plugins - карточка Daily Digest.
 3. Кнопка "Скачать выпуск за ..." - EPUB
    сохраняется на SD в папку плагина:
-   /.crosspoint/plugins/daily-digest/
+   /Digest/
 4. Открой выпуск в библиотеке читалки (Library).
 
 Там же: список сохранённых выпусков, кнопки

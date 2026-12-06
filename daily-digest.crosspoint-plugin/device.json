@@ -14,7 +14,7 @@
   },
   "download": {
     "url": "{url}",
-    "dest_dir": "/.crosspoint/plugins/daily-digest",
+    "dest_dir": "/Digest",
     "filename": "digest-{id}.epub"
   }
 }

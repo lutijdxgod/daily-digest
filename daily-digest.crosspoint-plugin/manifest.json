@@ -3,7 +3,12 @@
   "title": "Daily Digest",
   "description": "Ежедневный EPUB-дайджест (Anthropic, OpenAI, HF Blog, PubMed). Скачивание по кнопке.",
   "author": "den31",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mount": "settings",
-  "files": ["manifest.json", "plugin.js", "device.json", "README.md"]
+  "files": [
+    "manifest.json",
+    "plugin.js",
+    "device.json",
+    "README.md"
+  ]
 }

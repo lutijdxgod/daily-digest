@@ -14,6 +14,11 @@
 // (и REPO, если имя репозитория отличается от daily-digest).
 var PAGES_BASE = 'https://lutijdxgod.github.io/daily-digest';
 
+// Куда складывать выпуски. ВАЖНО: библиотека читалки не индексирует скрытые
+// папки (начинающиеся с точки: /.crosspoint/...), поэтому книги кладём
+// в обычную видимую папку в корне SD — только так выпуск виден в Library.
+var STORAGE_DIR = '/Digest';
+
 // Сколько выпусков хранить на SD-карте (по дате в имени файла).
 var KEEP_ISSUES = 7;
 
@@ -80,8 +85,8 @@ CrossPoint.registerPlugin(async function (container, api) {
   // ── локальные файлы через same-origin эндпоинты прошивки ──
 
   async function listLocal() {
-    var r = await fetch('/api/files?path=' + encodeURIComponent(api.dir));
-    if (!r.ok) throw new Error('не могу прочитать папку плагина (HTTP ' + r.status + ')');
+    var r = await fetch('/api/files?path=' + encodeURIComponent(STORAGE_DIR));
+    if (!r.ok) throw new Error('не могу прочитать папку ' + STORAGE_DIR + ' (HTTP ' + r.status + ')');
     var j = await r.json();
     var entries = Array.isArray(j) ? j : (Array.isArray(j.items) ? j.items : []);
     return entries
@@ -94,7 +99,7 @@ CrossPoint.registerPlugin(async function (container, api) {
     var r = await fetch('/delete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'path=' + encodeURIComponent(api.dir + '/' + name)
+      body: 'path=' + encodeURIComponent(STORAGE_DIR + '/' + name)
     });
     if (!r.ok) throw new Error('удаление ' + name + ': HTTP ' + r.status);
   }
@@ -120,10 +125,10 @@ CrossPoint.registerPlugin(async function (container, api) {
     '<button class="btn btn-small" id="dd-refresh" title="Перечитать latest.json">Обновить</button>' +
     '</div></div>' +
     '<p class="status" id="dd-status"></p>' +
-    '<h3>Сохранённые выпуски (в папке плагина)</h3>' +
+    '<h3>Сохранённые выпуски (в ' + esc(STORAGE_DIR) + ')</h3>' +
     '<div id="dd-files"><p class="status">Читаю папку…</p></div>' +
     '<p class="status" style="color:var(--muted-color)">Выпуски лежат на SD: ' +
-    esc(api.dir) + '/digest-ГГГГ-ММ-ДД.epub — открывайте их в библиотеке ' +
+    esc(STORAGE_DIR) + '/digest-ГГГГ-ММ-ДД.epub и видны в Library ' +
     'читалки; «Открыть» здесь скачивает файл на телефон.</p>';
 
   var elLatest = container.querySelector('#dd-latest');
@@ -151,7 +156,7 @@ CrossPoint.registerPlugin(async function (container, api) {
       elFiles.innerHTML = '<div class="empty-state">Пока ничего не скачано.</div>';
     } else {
       var rows = files.map(function (f) {
-        var p = encodeURIComponent(api.dir + '/' + f.name);
+        var p = encodeURIComponent(STORAGE_DIR + '/' + f.name);
         return '<div class="setting-row"><div class="setting-name">' +
           esc(ruDate(fileDate(f.name))) + '</div>' +
           '<div class="setting-control">' +
@@ -213,7 +218,7 @@ CrossPoint.registerPlugin(async function (container, api) {
       renderLatest();
 
       var url = latest.url && latest.url.indexOf('http') === 0 ? latest.url : PAGES_BASE + '/' + latest.file;
-      var dest = api.dir + '/' + latest.file;
+      var dest = STORAGE_DIR + '/' + latest.file;
 
       // fetchToSd — прямая загрузка на SD, без лимитов relay/writeFile.
       var res = await api.fetchToSd(url, dest, {});

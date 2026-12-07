@@ -1,0 +1,20 @@
+{
+ "date": "2026-12-07",
+ "covers": "2026-12-06",
+ "file": "digest-2026-12-07.epub",
+ "size": 68559,
+ "articles": 4,
+ "sections": [
+  {
+   "id": "models",
+   "title": "Model Releases (last 7 days)",
+   "count": 3
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "sources_failed": []
+}

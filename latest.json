@@ -1,10 +1,10 @@
 {
- "date": "2026-12-07",
- "covers": "2026-12-06",
- "file": "digest-2026-12-07.epub",
- "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-07.epub",
- "size": 68559,
- "articles": 4,
+ "date": "2026-12-08",
+ "covers": "2026-12-07",
+ "file": "digest-2026-12-08.epub",
+ "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-08.epub",
+ "size": 112016,
+ "articles": 5,
  "sections": [
   {
    "id": "models",
@@ -12,10 +12,15 @@
    "count": 3
   },
   {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 1
+  },
+  {
    "id": "pubmed",
    "title": "Strength Science (PubMed)",
    "count": 1
   }
  ],
- "built_at": "2026-12-07T12:59:28+00:00"
+ "built_at": "2026-12-08T14:08:32+00:00"
 }

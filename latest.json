@@ -3,13 +3,18 @@
  "covers": "2026-12-08",
  "file": "digest-2026-12-09.epub",
  "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-09.epub",
- "size": 75801,
- "articles": 6,
+ "size": 99933,
+ "articles": 7,
  "sections": [
   {
    "id": "openai",
    "title": "OpenAI News",
    "count": 3
+  },
+  {
+   "id": "models",
+   "title": "Model Releases (last 7 days)",
+   "count": 1
   },
   {
    "id": "hf",
@@ -22,5 +27,5 @@
    "count": 1
   }
  ],
- "built_at": "2026-12-09T16:47:00+00:00"
+ "built_at": "2026-12-09T16:50:26+00:00"
 }

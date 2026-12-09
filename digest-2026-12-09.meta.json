@@ -2,13 +2,18 @@
  "date": "2026-12-09",
  "covers": "2026-12-08",
  "file": "digest-2026-12-09.epub",
- "size": 75801,
- "articles": 6,
+ "size": 99933,
+ "articles": 7,
  "sections": [
   {
    "id": "openai",
    "title": "OpenAI News",
    "count": 3
+  },
+  {
+   "id": "models",
+   "title": "Model Releases (last 7 days)",
+   "count": 1
   },
   {
    "id": "hf",
@@ -25,9 +30,10 @@
   "https://openai.com/index/vulnerability-response-with-ai",
   "https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex",
   "https://openai.com/index/millennium-expands-openai-access",
+  "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
   "https://huggingface.co/blog/allenai/specter3",
   "https://huggingface.co/blog/ssh-post-quantum",
-  "https://pubmed.ncbi.nlm.nih.gov/43157358/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261209114640&v=2.20.2"
+  "https://pubmed.ncbi.nlm.nih.gov/43157358/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261209115013&v=2.20.2"
  ],
  "sources_failed": []
 }

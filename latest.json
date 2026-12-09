@@ -1,11 +1,16 @@
 {
- "date": "2026-12-08",
- "covers": "2026-12-07",
- "file": "digest-2026-12-08.epub",
- "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-08.epub",
- "size": 112016,
- "articles": 5,
+ "date": "2026-12-09",
+ "covers": "2026-12-08",
+ "file": "digest-2026-12-09.epub",
+ "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-09.epub",
+ "size": 115412,
+ "articles": 9,
  "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 3
+  },
   {
    "id": "models",
    "title": "Model Releases (last 7 days)",
@@ -14,7 +19,7 @@
   {
    "id": "hf",
    "title": "Hugging Face Blog",
-   "count": 1
+   "count": 2
   },
   {
    "id": "pubmed",
@@ -22,5 +27,5 @@
    "count": 1
   }
  ],
- "built_at": "2026-12-08T14:08:32+00:00"
+ "built_at": "2026-12-09T16:17:01+00:00"
 }

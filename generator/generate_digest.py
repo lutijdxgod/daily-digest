@@ -144,6 +144,11 @@ def entry_dt(entry) -> dt.datetime | None:
     return None
 
 
+def entry_key(entry) -> str:
+    """Ключ дедупликации: ссылка, иначе заголовок."""
+    return entry.get("link") or entry.get("title", "")
+
+
 def from_day(entries, day: dt.date) -> list:
     """Записи, чья дата попадает в календарный день (UTC)."""
     out = []
@@ -155,39 +160,47 @@ def from_day(entries, day: dt.date) -> list:
     return out
 
 
-def model_releases(feeds: list, end_day: dt.date) -> list:
+def model_releases(feeds: list, end_day: dt.date, exclude: set | None = None) -> list:
     """До MODEL_RELEASES_LIMIT самых свежих записей за окно в 7 дней,
-    где в title или summary есть одно из ключевых слов (без учёта регистра)."""
+    где в title или summary есть одно из ключевых слов (без учёта регистра).
+    `exclude` — ссылки/ключи, уже публиковавшиеся в прошлых выпусках или
+    забранные дневными секциями: анонсы не должны повторяться день за днём."""
     window_start = end_day - dt.timedelta(days=MODEL_RELEASES_WINDOW_DAYS - 1)
-    seen_links: set[str] = set()
+    exclude = set(exclude or ())
+    seen_keys: set[str] = set()
     candidates = []
     for feed in feeds:
         if not feed:
             continue
         for e in feed.entries:
+            key = entry_key(e)
+            if key in exclude or key in seen_keys:
+                continue
             d = entry_dt(e)
             if d is None or not (window_start <= d.date() <= end_day):
                 continue
             haystack = f"{e.get('title', '')} {e.get('summary', '')}".lower()
             if not any(k in haystack for k in MODEL_KEYWORDS):
                 continue
-            link = e.get("link") or e.get("title", "")
-            if link in seen_links:
-                continue
-            seen_links.add(link)
+            seen_keys.add(key)
             candidates.append(e)
     candidates.sort(key=entry_dt, reverse=True)
     return candidates[:MODEL_RELEASES_LIMIT]
 
 
-def newest_entry(feed) -> list:
-    """Самая свежая запись фида (лимит 1) — для PubMed."""
+def newest_unseen(feed, exclude: set | None = None) -> list:
+    """Самая свежая запись фида, ещё не публиковавшаяся (лимит 1) — для PubMed:
+    если фид молчит, выпуск не должен повторять одну и ту же статью."""
     if not feed or not feed.entries:
         return []
-    with_dt = [e for e in feed.entries if entry_dt(e) is not None]
-    if not with_dt:
-        return []
-    return [max(with_dt, key=entry_dt)]
+    exclude = set(exclude or ())
+    with_dt = sorted(
+        (e for e in feed.entries if entry_dt(e) is not None),
+        key=entry_dt, reverse=True)
+    for e in with_dt:
+        if entry_key(e) not in exclude:
+            return [e]
+    return []
 
 
 # --- Очистка HTML (только текст, без картинок/мультимедиа) --------------------
@@ -492,8 +505,33 @@ def build_epub(path: Path, sections: list, issue: dt.date, prev_day: dt.date) ->
 # --- Сборка -------------------------------------------------------------------
 
 
-def collect_sections(prev_day: dt.date, pubmed_url: str | None) -> tuple[list, list]:
-    """Собрать секции по правилам. Возвращает (sections, failed_sources)."""
+def load_seen_links(site_dir: Path | None) -> set:
+    """Ссылки статей из мет ВСЕХ выпусков на сайте (включая перегенерируемый:
+    его старая версия уже дошла до читателя). Пусто для старых мет без links."""
+    seen: set = set()
+    if not site_dir:
+        return seen
+    for p in sorted(site_dir.glob("digest-*.meta.json")):
+        try:
+            meta = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        seen.update(meta.get("links") or [])
+    if seen:
+        log(f"Дедупликация: {len(seen)} ссылок из прошлых выпусков")
+    return seen
+
+
+def collect_sections(prev_day: dt.date, pubmed_url: str | None,
+                     seen: set | None = None) -> tuple[list, list]:
+    """Собрать секции по правилам. Возвращает (sections, failed_sources).
+
+    От повторов защищают два механизма:
+      * seen — ссылки статей прошлых выпусков (для «анонсов» и PubMed);
+      * порядок претензий: дневные секции разбирают «свои» статьи первыми,
+        Model Releases берёт только остаток — статья не попадает в выпуск
+        дважды (в дневную секцию и в анонсы).
+    Порядок секций в EPUB — по спецификации, независимо от порядка разбора."""
     failed = []
     feeds = {name: fetch_feed(url) for name, url in (
         ("anthropic", FEED_ANTHROPIC), ("openai", FEED_OPENAI), ("hf", FEED_HF),
@@ -502,24 +540,45 @@ def collect_sections(prev_day: dt.date, pubmed_url: str | None) -> tuple[list, l
         if feed is None:
             failed.append(name)
 
+    used = set(seen or ())
+
+    def claim(entries):
+        """Забрать записи, не занятые другими секциями/выпусками."""
+        kept = [e for e in entries if entry_key(e) not in used]
+        used.update(entry_key(e) for e in kept)
+        return kept
+
     sections = []
+    # 1–2: дневные секции Anthropic и OpenAI
+    for section, feed in ((SECTION_ANTHROPIC, feeds["anthropic"]),
+                          (SECTION_OPENAI, feeds["openai"])):
+        kept = claim(from_day(feed.entries if feed else [], prev_day))
+        if kept:
+            sections.append((*section, kept))
 
-    def add(section, entries):
-        if entries:  # пустой источник => секции нет, но сборка жива
-            sections.append((*section, entries))
+    # HF-дневные статьи разбираем ДО анонсов (анонс не должен отбирать их у
+    # родной секции), но в EPUB секция HF идёт после Model Releases.
+    hf_kept = claim(from_day(feeds["hf"].entries if feeds["hf"] else [], prev_day))
 
-    add(SECTION_ANTHROPIC, from_day(feeds["anthropic"].entries if feeds["anthropic"] else [], prev_day))
-    add(SECTION_OPENAI, from_day(feeds["openai"].entries if feeds["openai"] else [], prev_day))
-    add(SECTION_MODELS, model_releases(
-        [feeds["openai"], feeds["hf"], feeds["anthropic"]], prev_day))
-    add(SECTION_HF, from_day(feeds["hf"].entries if feeds["hf"] else [], prev_day))
+    # 3: анонсы моделей — только то, что не публиковалось раньше
+    models_kept = claim(model_releases(
+        [feeds["openai"], feeds["hf"], feeds["anthropic"]], prev_day, exclude=used))
+    if models_kept:
+        sections.append((*SECTION_MODELS, models_kept))
 
+    # 4: Hugging Face Blog (день)
+    if hf_kept:
+        sections.append((*SECTION_HF, hf_kept))
+
+    # 5: PubMed — самая свежая ещё не публиковавшаяся
     if pubmed_url:
         pubmed = fetch_feed(pubmed_url)
         if pubmed is None:
             failed.append("pubmed")
         else:
-            add(SECTION_PUBMED, newest_entry(pubmed))
+            kept = claim(newest_unseen(pubmed, exclude=used))
+            if kept:
+                sections.append((*SECTION_PUBMED, kept))
     else:
         log("WARN: PubMed RSS не настроен (PUBMED_RSS_URL пуст) — секция пропущена")
         failed.append("pubmed")
@@ -530,15 +589,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Собрать EPUB-дайджест")
     parser.add_argument("--out", default="out", help="каталог для результатов")
     parser.add_argument("--date", default=None, help="дата выпуска YYYY-MM-DD (по умолчанию сегодня UTC)")
+    parser.add_argument("--site-dir", default=None,
+                        help="каталог сайта (ветка gh-pages): оттуда читаются меты прошлых "
+                             "выпусков, чтобы не публиковать одни и те же статьи повторно")
     parser.add_argument("--pubmed-url", default=None,
                         help="URL PubMed-RSS (по умолчанию из переменной окружения PUBMED_RSS_URL)")
     args = parser.parse_args(argv)
 
     issue, prev_day = dates_for(args.date)
     pubmed_url = args.pubmed_url or os.environ.get(PUBMED_RSS_URL_ENV, "").strip() or None
+    seen = load_seen_links(Path(args.site_dir) if args.site_dir else None)
 
     log(f"Выпуск: {issue} (материалы за {prev_day}, UTC)")
-    sections, failed = collect_sections(prev_day, pubmed_url)
+    sections, failed = collect_sections(prev_day, pubmed_url, seen=seen)
     total = sum(len(entries) for *_, entries in sections)
     for sid, title, _, entries in sections:
         log(f"  секция {title}: {len(entries)} статей")
@@ -564,6 +627,7 @@ def main(argv: list[str] | None = None) -> int:
             {"id": sid, "title": title, "count": len(entries)}
             for sid, title, _, entries in sections
         ],
+        "links": [entry_key(e) for *_, entries in sections for e in entries],
         "sources_failed": failed,
     }
     meta_path = out_dir / f"digest-{issue.isoformat()}.meta.json"

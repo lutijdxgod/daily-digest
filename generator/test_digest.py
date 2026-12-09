@@ -80,10 +80,14 @@ def test_model_releases_no_dedup_within_limit(fake_feeds):
     assert any("model family" in e.title.lower() for e in picked)
 
 
-def test_pubmed_newest_single():
-    picked = gen.newest_entry(load_feed("pubmed.xml"))
+def test_pubmed_newest_unseen():
+    picked = gen.newest_unseen(load_feed("pubmed.xml"))
     assert len(picked) == 1
     assert "hypertrophy" in picked[0].title
+    # уже публиковавшаяся самая свежая — берём следующую
+    picked2 = gen.newest_unseen(load_feed("pubmed.xml"),
+                                exclude={"https://pubmed.ncbi.nlm.nih.gov/39990001/"})
+    assert len(picked2) == 1 and "39980002" in picked2[0]["link"]
 
 
 # --- очистка HTML ---------------------------------------------------------------
@@ -287,7 +291,69 @@ def test_fetch_full_article_caches(monkeypatch):
     gen._article_cache.clear()
 
 
-# --- секции и живучесть ----------------------------------------------------------
+# --- дедупликация: никаких повторов между выпусками и внутри выпуска ------------
+
+
+def test_models_exclude_already_published(fake_feeds):
+    # «Ash»-подобная ситуация: два самых свежих анонса уже выходили —
+    # выпуск берёт следующие по свежести, а не повторяет их.
+    seen = {
+        "https://openai.com/news/new-model-family",
+        "https://huggingface.co/blog/smolvlm",
+    }
+    sections, _ = gen.collect_sections(PREV, None, seen=seen)
+    models = next(s for s in sections if s[0] == "models")
+    titles = [e.title for e in models[3]]
+    assert titles == ["Deep RL course launch", "Gradio 3 released"]
+
+
+def test_pubmed_picks_newest_unseen(fake_feeds):
+    seen = {"https://pubmed.ncbi.nlm.nih.gov/39990001/"}
+    sections, _ = gen.collect_sections(PREV, "https://pubmed.example/rss", seen=seen)
+    pubmed = next(s for s in sections if s[0] == "pubmed")
+    assert len(pubmed[3]) == 1
+    assert "39980002" in pubmed[3][0]["link"]  # следующая по свежести
+
+
+def test_pubmed_all_seen_skips_section(fake_feeds):
+    feed = load_feed("pubmed.xml")
+    seen = {e["link"] for e in feed.entries}
+    sections, _ = gen.collect_sections(PREV, "https://pubmed.example/rss", seen=seen)
+    assert "pubmed" not in [s[0] for s in sections]
+
+
+def test_no_intra_digest_duplicates(fake_feeds):
+    # «Introducing our new model family» — за предыдущий день И с ключевым словом:
+    # должна попасть ТОЛЬКО в OpenAI News, анонсы её не дублируют.
+    sections, _ = gen.collect_sections(PREV, "https://pubmed.example/rss")
+    all_titles = [e.get("title") for *_, entries in sections for e in entries]
+    assert all_titles.count("Introducing our new model family") == 1
+    openai_sec = next(s for s in sections if s[0] == "openai")
+    models_sec = next(s for s in sections if s[0] == "models")
+    assert "Introducing our new model family" in [e.title for e in openai_sec[3]]
+    assert "Introducing our new model family" not in [e.title for e in models_sec[3]]
+
+
+def test_meta_contains_links(tmp_path, fake_feeds, monkeypatch):
+    monkeypatch.delenv(gen.PUBMED_RSS_URL_ENV, raising=False)
+    gen.main(["--out", str(tmp_path), "--date", "2026-12-07"])
+    meta = json.loads(
+        (tmp_path / "digest-2026-12-07.meta.json").read_text(encoding="utf-8"))
+    assert len(meta["links"]) == meta["articles"]
+    assert "https://openai.com/news/new-model-family" in meta["links"]
+
+
+def test_load_seen_links_from_site_dir(tmp_path):
+    for d, links in (("2026-12-06", ["https://a/1"]),
+                     ("2026-12-07", ["https://a/2"]),
+                     ("2026-12-08", None)):  # старый формат меты — без links
+        meta = {"date": d}
+        if links:
+            meta["links"] = links
+        (tmp_path / f"digest-{d}.meta.json").write_text(
+            json.dumps(meta), encoding="utf-8")
+    assert gen.load_seen_links(tmp_path) == {"https://a/1", "https://a/2"}
+    assert gen.load_seen_links(None) == set()
 
 
 def test_collect_sections_full(fake_feeds):
@@ -295,7 +361,7 @@ def test_collect_sections_full(fake_feeds):
     assert [(s[1], len(s[3])) for s in sections] == [
         ("Anthropic Engineering", 2),
         ("OpenAI News", 2),
-        ("Model Releases (last 7 days)", 3),
+        ("Model Releases (last 7 days)", 2),  # SmolVLM и OpenAI-анонс ушли в дневные секции
         ("Hugging Face Blog", 2),
         ("Strength Science (PubMed)", 1),
     ]
@@ -316,9 +382,10 @@ def test_collect_sections_survives_dead_sources(monkeypatch):
     assert "Strength Science (PubMed)" not in titles
     assert "Hugging Face Blog" in titles  # живой источник продолжает работать
     assert set(failed) == {"anthropic", "openai", "pubmed"}
-    # Model Releases собирается из того, что живо (только HF: SmolVLM, RL course, Gradio)
+    # Model Releases собирается из того, что живо. SmolVLM уходит в дневную
+    # секцию HF (за 06.12), анонсам остаются RL course и Gradio.
     models = next(s for s in sections if s[0] == "models")
-    assert len(models[3]) == 3
+    assert [e.title for e in models[3]] == ["Deep RL course launch", "Gradio 3 released"]
 
 
 # --- EPUB ------------------------------------------------------------------------
@@ -341,8 +408,8 @@ def test_build_epub_structure(tmp_path, fake_feeds):
         assert "Strength Science (PubMed)" in nav
         # каждая статья — отдельный документ и подглава в оглавлении
         assert "anthropic-1.xhtml" in nav and "anthropic-2.xhtml" in nav
-        assert "models-3.xhtml" in nav   # три анонса
-        assert "models-4.xhtml" not in nav  # четвёртый (Gradio) отрезан лимитом
+        assert "models-2.xhtml" in nav   # два анонса
+        assert "models-3.xhtml" not in nav  # остальное ушло дневным секциям
         assert "EPUB/toc.ncx" in names
 
         title_html = z.read("EPUB/title.xhtml").decode("utf-8")
@@ -354,7 +421,7 @@ def test_build_epub_structure(tmp_path, fake_feeds):
         assert "Full article text for tests." in models1
 
         xhtml_docs = [n for n in names if n.endswith(".xhtml")]
-        assert len(xhtml_docs) >= 1 + 5 + 10  # титул + 5 секций + 10 статей
+        assert len(xhtml_docs) >= 1 + 5 + 9   # титул + 5 секций + 9 статей
         for n in xhtml_docs:
             body = z.read(n).decode("utf-8")
             assert "<img" not in body, n
@@ -368,7 +435,7 @@ def test_build_epub_structure(tmp_path, fake_feeds):
     assert len(nested) == 5  # пять секций
     by_title = {sec[0].title: sec[1] for sec in nested}
     assert len(by_title["Anthropic Engineering"]) == 2
-    assert len(by_title["Model Releases (last 7 days)"]) == 3
+    assert len(by_title["Model Releases (last 7 days)"]) == 2
     assert len(by_title["Strength Science (PubMed)"]) == 1
 
 
@@ -382,7 +449,7 @@ def test_main_offline_end_to_end(tmp_path, fake_feeds, monkeypatch):
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     assert meta["date"] == "2026-12-07"
     assert meta["covers"] == "2026-12-06"
-    assert meta["articles"] == 10
+    assert meta["articles"] == 9
     assert [s["id"] for s in meta["sections"]] == [
         "anthropic", "openai", "models", "hf", "pubmed"]
 

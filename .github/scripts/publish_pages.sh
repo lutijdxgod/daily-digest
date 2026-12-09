@@ -1,26 +1,33 @@
 #!/usr/bin/env bash
-# Публикация сайта Daily Digest в ветку gh-pages (GitHub Pages).
+# Полный цикл выпуска Daily Digest:
+#   1. собирает текущее содержимое gh-pages в отдельный каталог (без checkout);
+#   2. генерирует свежий EPUB; generate_digest.py читает из этого каталога
+#      меты прошлых выпусков и НЕ берёт статьи, уже публиковавшиеся ранее
+#      (анонсы моделей и PubMed не повторяются день за днём);
+#   3. build_site.py: удаление выпусков старше 7 дней, регенерация
+#      latest.json / catalog.json / index.html;
+#   4. коммит и пуш gh-pages (только если есть изменения).
 #
-# 1. собирает текущее содержимое gh-pages в отдельный каталог (без checkout);
-# 2. подкладывает свежие digest-*.epub и digest-*.meta.json из каталога-аргумента;
-# 3. build_site.py удаляет выпуски старше 7 дней и регенерирует
-#    latest.json / catalog.json / index.html;
-# 4. коммитит и пушит gh-pages (только если есть изменения).
-#
-# Использование: publish_pages.sh <out_dir>
-# Переменные: BASE_URL — публичный URL сайта (обязателен);
-#             PUSH=0   — не пушить (локальная отладка).
+# Использование: publish_pages.sh [issue_date YYYY-MM-DD]
+# Переменные: BASE_URL (обязателен), PUBMED_RSS_URL, ISSUE_DATE,
+#             PUSH=0 — не пушить (локальная отладка), KEEP (по умолчанию 7).
 
 set -euo pipefail
 
-SRC_DIR="${1:?usage: publish_pages.sh <out_dir>}"
 : "${BASE_URL:?need BASE_URL, e.g. https://OWNER.github.io/REPO}"
 PUSH="${PUSH:-1}"
 KEEP="${KEEP:-7}"
-REPO_DIR="$(pwd)"                       # checkout из actions/checkout
-SITE_DIR="${RUNNER_TEMP:-$(mktemp -d)}/daily-digest-site"
-rm -rf "$SITE_DIR"
-mkdir -p "$SITE_DIR"
+ISSUE_DATE="${1:-${ISSUE_DATE:-}}"
+REPO_DIR="$(pwd)"
+TMPROOT="${RUNNER_TEMP:-$(mktemp -d)}"
+SITE_DIR="$TMPROOT/daily-digest-site"
+OUT_DIR="$TMPROOT/daily-digest-out"
+ART_DIR="$TMPROOT/daily-digest-artifact"
+rm -rf "$SITE_DIR" "$OUT_DIR" "$ART_DIR"
+mkdir -p "$SITE_DIR" "$OUT_DIR" "$ART_DIR"
+
+DATE_ARG=()
+[ -n "$ISSUE_DATE" ] && DATE_ARG=(--date "$ISSUE_DATE")
 
 git config user.name  "${GIT_AUTHOR_NAME:-github-actions[bot]}"
 git config user.email "${GIT_AUTHOR_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
@@ -35,15 +42,22 @@ else
   echo "Ветки gh-pages ещё нет — будет создана"
 fi
 
-# 2. Свежий выпуск
-cp -v "$SRC_DIR"/digest-*.epub "$SITE_DIR"/
-cp -v "$SRC_DIR"/digest-*.meta.json "$SITE_DIR"/ 2>/dev/null || true
+# 2. Генерация с дедупликацией против прошлых выпусков
+python "$(dirname "$0")/../../generator/generate_digest.py" \
+  --out "$OUT_DIR" --site-dir "$SITE_DIR" \
+  ${DATE_ARG[@]+"${DATE_ARG[@]}"}
+cp -v "$OUT_DIR"/digest-*.epub "$ART_DIR"/
 
-# 3. Ретеншн и индексы
+# 3. Свежий выпуск в каталог сайта + ретеншн и индексы
+cp -v "$OUT_DIR"/digest-*.epub "$SITE_DIR"/
+cp -v "$OUT_DIR"/digest-*.meta.json "$SITE_DIR"/
 python "$(dirname "$0")/../../generator/build_site.py" "$SITE_DIR" \
   --base-url "$BASE_URL" --keep "$KEEP"
 
-[ "$PUSH" = "1" ] || { echo "PUSH=0 — только сборка, пуш пропущен"; exit 0; }
+if [ "$PUSH" != "1" ]; then
+  echo "PUSH=0 — только сборка, пуш пропущен; сайт в $SITE_DIR, артефакт в $ART_DIR"
+  exit 0
+fi
 
 # 4. Коммит и пуш
 cd "$REPO_DIR"

@@ -527,7 +527,10 @@ def collect_sections(prev_day: dt.date, pubmed_url: str | None,
     """Собрать секции по правилам. Возвращает (sections, failed_sources).
 
     От повторов защищают два механизма:
-      * seen — ссылки статей прошлых выпусков (для «анонсов» и PubMed);
+      * seen — ссылки статей прошлых выпусков; учитывают только «скользящие»
+        секции (анонсы за 7 дней и PubMed). Дневные секции привязаны к дате
+        и по построению не могут повторить статью другого дня, поэтому seen
+        их не фильтрует — иначе перевыпуск за дату терял бы свои статьи.
       * порядок претензий: дневные секции разбирают «свои» статьи первыми,
         Model Releases берёт только остаток — статья не попадает в выпуск
         дважды (в дневную секцию и в анонсы).
@@ -540,10 +543,11 @@ def collect_sections(prev_day: dt.date, pubmed_url: str | None,
         if feed is None:
             failed.append(name)
 
-    used = set(seen or ())
+    seen = set(seen or ())
+    used: set = set()  # занято секциями ЭТОГО выпуска
 
-    def claim(entries):
-        """Забрать записи, не занятые другими секциями/выпусками."""
+    def claim_daily(entries):
+        """Дневная секция: не отдаёт статьи анонсам, но игнорирует seen."""
         kept = [e for e in entries if entry_key(e) not in used]
         used.update(entry_key(e) for e in kept)
         return kept
@@ -552,17 +556,19 @@ def collect_sections(prev_day: dt.date, pubmed_url: str | None,
     # 1–2: дневные секции Anthropic и OpenAI
     for section, feed in ((SECTION_ANTHROPIC, feeds["anthropic"]),
                           (SECTION_OPENAI, feeds["openai"])):
-        kept = claim(from_day(feed.entries if feed else [], prev_day))
+        kept = claim_daily(from_day(feed.entries if feed else [], prev_day))
         if kept:
             sections.append((*section, kept))
 
     # HF-дневные статьи разбираем ДО анонсов (анонс не должен отбирать их у
     # родной секции), но в EPUB секция HF идёт после Model Releases.
-    hf_kept = claim(from_day(feeds["hf"].entries if feeds["hf"] else [], prev_day))
+    hf_kept = claim_daily(from_day(feeds["hf"].entries if feeds["hf"] else [], prev_day))
 
-    # 3: анонсы моделей — только то, что не публиковалось раньше
-    models_kept = claim(model_releases(
-        [feeds["openai"], feeds["hf"], feeds["anthropic"]], prev_day, exclude=used))
+    # 3: анонсы моделей — только то, что ещё не публиковалось
+    models_kept = model_releases(
+        [feeds["openai"], feeds["hf"], feeds["anthropic"]], prev_day,
+        exclude=used | seen)
+    used.update(entry_key(e) for e in models_kept)
     if models_kept:
         sections.append((*SECTION_MODELS, models_kept))
 
@@ -576,7 +582,8 @@ def collect_sections(prev_day: dt.date, pubmed_url: str | None,
         if pubmed is None:
             failed.append("pubmed")
         else:
-            kept = claim(newest_unseen(pubmed, exclude=used))
+            kept = newest_unseen(pubmed, exclude=used | seen)
+            used.update(entry_key(e) for e in kept)
             if kept:
                 sections.append((*SECTION_PUBMED, kept))
     else:

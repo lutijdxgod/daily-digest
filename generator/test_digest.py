@@ -315,6 +315,15 @@ def test_pubmed_picks_newest_unseen(fake_feeds):
     assert "39980002" in pubmed[3][0]["link"]  # следующая по свежести
 
 
+def test_daily_sections_ignore_seen(fake_feeds):
+    # Перевыпуск за ту же дату: дневные статьи уже выходили (в seen), но
+    # дневные секции обязаны их сохранить — seen фильтрует только анонсы/PubMed.
+    feed = load_feed("openai.xml")
+    seen = {e["link"] for e in feed.entries}  # все openai-ссылки «уже публиковались»
+    sections, _ = gen.collect_sections(PREV, None, seen=seen)
+    openai_sec = next(s for s in sections if s[0] == "openai")
+    assert len(openai_sec[3]) == 2  # обе статьи за предыдущий день на месте
+
 def test_pubmed_all_seen_skips_section(fake_feeds):
     feed = load_feed("pubmed.xml")
     seen = {e["link"] for e in feed.entries}

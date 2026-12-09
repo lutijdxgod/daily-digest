@@ -26,5 +26,16 @@
    "count": 1
   }
  ],
- "sources_failed": []
+ "sources_failed": [],
+ "links": [
+  "https://huggingface.co/blog/allenai/specter3",
+  "https://huggingface.co/blog/ssh-post-quantum",
+  "https://openai.com/index/vulnerability-response-with-ai",
+  "https://openai.com/index/millennium-expands-openai-access",
+  "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+  "https://openai.com/index/vulnerability-response-with-ai",
+  "https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex",
+  "https://openai.com/index/millennium-expands-openai-access",
+  "https://pubmed.ncbi.nlm.nih.gov/43155365/?utm_source=Other&amp;utm_medium=rss&amp;utm_campaign=pubmed-2&amp;utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&amp;fc=20261206170808&amp;ff=20261209111652&amp;v=2.20.2"
+ ]
 }

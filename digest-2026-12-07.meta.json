@@ -16,5 +16,11 @@
    "count": 1
   }
  ],
- "sources_failed": []
+ "sources_failed": [],
+ "links": [
+  "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+  "https://huggingface.co/blog/allenai/molmo3",
+  "https://openai.com/index/the-demand-for-frontier-intelligence",
+  "https://pubmed.ncbi.nlm.nih.gov/43145663/?utm_source=Other&amp;utm_medium=rss&amp;utm_campaign=pubmed-2&amp;utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&amp;fc=20261206170808&amp;ff=20261207075906&amp;v=2.20.2"
+ ]
 }

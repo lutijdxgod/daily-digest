@@ -52,6 +52,12 @@ def fake_feeds(monkeypatch):
 # --- отбор по датам -----------------------------------------------------------
 
 
+def test_plain_title_strips_markup():
+    assert gen.plain_title("2,2'-Thiobis(4-methyl-6-<em>tert</em>-butylphenol)") == \
+           "2,2'-Thiobis(4-methyl-6-tert-butylphenol)"
+    assert gen.plain_title("Plain title") == "Plain title"
+
+
 def test_from_day_prev_day_only(fake_feeds):
     entries = load_feed("anthropic.xml").entries
     picked = gen.from_day(entries, PREV)

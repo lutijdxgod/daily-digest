@@ -93,6 +93,12 @@ def esc(text: str) -> str:
     return html_mod.escape(text or "", quote=False)
 
 
+def plain_title(text: str) -> str:
+    """Заголовки фидов бывают с разметкой (<em>…</em>) — в e-ink заголовке
+    ей не место; оставляем чистый текст."""
+    return re.sub(r"<[^>]+>", "", text or "").strip()
+
+
 def ru_date(d: dt.date) -> str:
     return f"{d.day} {MONTHS_RU[d.month]} {d.year}"
 
@@ -464,7 +470,7 @@ def build_epub(path: Path, sections: list, issue: dt.date, prev_day: dt.date) ->
     for sid, sec_title, source_label, entries in sections:
         # Страница секции с мини-списком статей
         mini = "".join(
-            f'<li><a href="{sid}-{i}.xhtml">{esc(e.get("title", "Без заголовка"))}</a></li>'
+            f'<li><a href="{sid}-{i}.xhtml">{esc(plain_title(e.get("title", "Без заголовка")))}</a></li>'
             for i, e in enumerate(entries, start=1)
         )
         landing = _chapter(f"{sid}.xhtml", sec_title, f"<ul>{mini}</ul><hr/>")
@@ -485,7 +491,7 @@ def build_epub(path: Path, sections: list, issue: dt.date, prev_day: dt.date) ->
             body = (
                 f'<p class="meta">{" · ".join(meta_bits)}</p><hr/>' + entry_body(e)
             )
-            art = _chapter(f"{sid}-{i}.xhtml", e.get("title", "Без заголовка"), body)
+            art = _chapter(f"{sid}-{i}.xhtml", plain_title(e.get("title", "Без заголовка")), body)
             art.add_item(css_item)
             book.add_item(art)
             spine.append(art)

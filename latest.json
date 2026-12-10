@@ -1,9 +1,9 @@
 {
- "date": "2026-12-09",
- "covers": "2026-12-08",
- "file": "digest-2026-12-09.epub",
- "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-09.epub",
- "size": 99933,
+ "date": "2026-12-10",
+ "covers": "2026-12-09",
+ "file": "digest-2026-12-10.epub",
+ "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-10.epub",
+ "size": 139520,
  "articles": 7,
  "sections": [
   {
@@ -12,14 +12,9 @@
    "count": 3
   },
   {
-   "id": "models",
-   "title": "Model Releases (last 7 days)",
-   "count": 1
-  },
-  {
    "id": "hf",
    "title": "Hugging Face Blog",
-   "count": 2
+   "count": 3
   },
   {
    "id": "pubmed",
@@ -27,5 +22,5 @@
    "count": 1
   }
  ],
- "built_at": "2026-12-09T16:50:26+00:00"
+ "built_at": "2026-12-10T17:55:33+00:00"
 }

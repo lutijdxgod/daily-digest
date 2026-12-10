@@ -1,0 +1,34 @@
+{
+ "date": "2026-12-10",
+ "covers": "2026-12-09",
+ "file": "digest-2026-12-10.epub",
+ "size": 139520,
+ "articles": 7,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 3
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 3
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/index/violence-interventions-in-chatgpt",
+  "https://openai.com/index/mazda-openai-automotive-design-astra",
+  "https://openai.com/index/how-much-water-and-electricity-does-ai-use",
+  "https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx",
+  "https://huggingface.co/blog/ibm-research/cuga-agents-that-wake-up",
+  "https://huggingface.co/blog/recall-eval",
+  "https://pubmed.ncbi.nlm.nih.gov/43162771/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261210125515&v=2.20.2"
+ ],
+ "sources_failed": []
+}

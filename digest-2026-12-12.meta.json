@@ -1,0 +1,32 @@
+{
+ "date": "2026-12-12",
+ "covers": "2026-12-11",
+ "file": "digest-2026-12-12.epub",
+ "size": 110164,
+ "articles": 5,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 2
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 2
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/index/introducing-gpt-6-3-astra",
+  "https://openai.com/business/customer-stories/mozilla-firefox-security",
+  "https://huggingface.co/blog/training-swarms-part-2",
+  "https://huggingface.co/blog/hf-s3ream",
+  "https://pubmed.ncbi.nlm.nih.gov/43176635/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261212125559&v=2.20.2"
+ ],
+ "sources_failed": []
+}

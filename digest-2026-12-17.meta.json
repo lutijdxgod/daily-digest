@@ -1,0 +1,32 @@
+{
+ "date": "2026-12-17",
+ "covers": "2026-12-16",
+ "file": "digest-2026-12-17.epub",
+ "size": 87678,
+ "articles": 5,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 2
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 2
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/business/customer-stories/deutsche-telekom-iaw",
+  "https://openai.com/business/customer-stories/brex-daybreak-security-reviews",
+  "https://huggingface.co/blog/huggingface/hugging-face-memo-series-security",
+  "https://huggingface.co/blog/tokenizers-v1-release",
+  "https://pubmed.ncbi.nlm.nih.gov/43194254/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261217043044&v=2.20.2"
+ ],
+ "sources_failed": []
+}

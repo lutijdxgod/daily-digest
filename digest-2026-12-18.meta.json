@@ -1,0 +1,34 @@
+{
+ "date": "2026-12-18",
+ "covers": "2026-12-17",
+ "file": "digest-2026-12-18.epub",
+ "size": 148704,
+ "articles": 7,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 2
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 4
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/index/global-post-election-report",
+  "https://openai.com/business/customer-stories/perfectted",
+  "https://huggingface.co/blog/allenai/molmo3-vllm",
+  "https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2",
+  "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+  "https://huggingface.co/blog/smolswarm",
+  "https://pubmed.ncbi.nlm.nih.gov/43201546/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261218042116&v=2.20.2"
+ ],
+ "sources_failed": []
+}

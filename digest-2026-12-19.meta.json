@@ -1,0 +1,37 @@
+{
+ "date": "2026-12-19",
+ "covers": "2026-12-18",
+ "file": "digest-2026-12-19.epub",
+ "size": 343808,
+ "articles": 10,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 7
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 2
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/index/human-oversight-of-ai-research",
+  "https://openai.com/index/how-we-built-intelligent-ui",
+  "https://openai.com/index/introducing-gpt-live-1-2",
+  "https://openai.com/business/customer-stories/abundance-wealth-counselors",
+  "https://openai.com/business/customer-stories/qodo",
+  "https://openai.com/index/market-beyond-your-means",
+  "https://openai.com/index/faster-inference-with-etched",
+  "https://huggingface.co/blog/nvidia/nemotron-transcribe-arabic-prompts",
+  "https://huggingface.co/blog/qwen4-harness-adapters",
+  "https://pubmed.ncbi.nlm.nih.gov/43207289/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261219040004&v=2.20.2"
+ ],
+ "sources_failed": []
+}

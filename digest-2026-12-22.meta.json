@@ -1,0 +1,35 @@
+{
+ "date": "2026-12-22",
+ "covers": "2026-12-21",
+ "file": "digest-2026-12-22.epub",
+ "size": 158786,
+ "articles": 8,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 5
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 2
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/index/voyager",
+  "https://openai.com/index/gpt-ada-physics",
+  "https://openai.com/index/next-generation-game-development",
+  "https://openai.com/business/customer-stories/hebbia-gpt-6-3-astra",
+  "https://openai.com/index/introducing-gpt-6-2-cyber",
+  "https://huggingface.co/blog/LiquidAI/lfm3-dflash2",
+  "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+  "https://pubmed.ncbi.nlm.nih.gov/43222830/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261222045829&v=2.20.2"
+ ],
+ "sources_failed": []
+}

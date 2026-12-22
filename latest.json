@@ -1,16 +1,26 @@
 {
- "date": "2026-12-21",
- "covers": "2026-12-20",
- "file": "digest-2026-12-21.epub",
- "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-21.epub",
- "size": 9386,
- "articles": 1,
+ "date": "2026-12-22",
+ "covers": "2026-12-21",
+ "file": "digest-2026-12-22.epub",
+ "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-22.epub",
+ "size": 158786,
+ "articles": 8,
  "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 5
+  },
+  {
+   "id": "hf",
+   "title": "Hugging Face Blog",
+   "count": 2
+  },
   {
    "id": "pubmed",
    "title": "Strength Science (PubMed)",
    "count": 1
   }
  ],
- "built_at": "2026-12-21T10:19:42+00:00"
+ "built_at": "2026-12-22T09:58:32+00:00"
 }

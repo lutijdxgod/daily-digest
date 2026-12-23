@@ -1,0 +1,26 @@
+{
+ "date": "2026-12-23",
+ "covers": "2026-12-22",
+ "file": "digest-2026-12-23.epub",
+ "size": 53258,
+ "articles": 4,
+ "sections": [
+  {
+   "id": "openai",
+   "title": "OpenAI News",
+   "count": 3
+  },
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://openai.com/index/chatgpt-financial-services-updates",
+  "https://openai.com/index/openai-safety-cases-update",
+  "https://openai.com/index/opening-an-openai-office-in-canada",
+  "https://pubmed.ncbi.nlm.nih.gov/43227353/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20261223044505&v=2.20.2"
+ ],
+ "sources_failed": []
+}

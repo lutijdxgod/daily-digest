@@ -1,21 +1,16 @@
 {
- "date": "2026-12-24",
- "covers": "2026-12-23",
- "file": "digest-2026-12-24.epub",
- "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-24.epub",
- "size": 421402,
- "articles": 3,
+ "date": "2026-12-25",
+ "covers": "2026-12-24",
+ "file": "digest-2026-12-25.epub",
+ "url": "https://lutijdxgod.github.io/daily-digest/digest-2026-12-25.epub",
+ "size": 10405,
+ "articles": 1,
  "sections": [
-  {
-   "id": "openai",
-   "title": "OpenAI News",
-   "count": 2
-  },
   {
    "id": "pubmed",
    "title": "Strength Science (PubMed)",
    "count": 1
   }
  ],
- "built_at": "2026-12-24T10:00:28+00:00"
+ "built_at": "2026-12-25T10:06:15+00:00"
 }

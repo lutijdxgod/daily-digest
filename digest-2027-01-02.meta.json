@@ -1,0 +1,18 @@
+{
+ "date": "2027-01-02",
+ "covers": "2027-01-01",
+ "file": "digest-2027-01-02.epub",
+ "size": 9868,
+ "articles": 1,
+ "sections": [
+  {
+   "id": "pubmed",
+   "title": "Strength Science (PubMed)",
+   "count": 1
+  }
+ ],
+ "links": [
+  "https://pubmed.ncbi.nlm.nih.gov/43263954/?utm_source=Other&utm_medium=rss&utm_campaign=pubmed-2&utm_content=18oVtKXPw9kUl7leLadlKC9msWiuIK9ITMuqJ45T2CYUj-EIfd&fc=20261206170808&ff=20270102050602&v=2.20.2"
+ ],
+ "sources_failed": []
+}
